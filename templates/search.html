@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8">
+    <title>Musicseer - Artist Requests</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+    <script src="https://cdn.tailwindcss.com/3.4.14"></script>
+    <style>
+      .search-busy-indicator {
+        display: none;
+      }
+      .search-busy-indicator.htmx-request {
+        display: flex;
+      }
+      #search-form.htmx-request #search-term {
+        opacity: 0.65;
+        pointer-events: none;
+        cursor: progress;
+        box-shadow: 0 0 0 2px rgba(103, 232, 249, 0.45);
+      }
+      #search-form.htmx-request [data-search-control] {
+        pointer-events: none;
+        cursor: progress;
+      }
+      #search-form .search-busy-indicator .search-bar-progress {
+        background: linear-gradient(90deg, rgba(103,232,249,0) 0%, rgba(103,232,249,0.8) 50%, rgba(103,232,249,0) 100%);
+        animation: search-bar-marquee 1.25s linear infinite;
+      }
+      .search-results-panel .search-progress-banner {
+        display: none;
+      }
+      .search-results-panel.is-searching .search-progress-banner {
+        display: flex;
+      }
+      .search-results-panel.is-searching .search-empty-card,
+      .search-results-panel.is-searching .search-error-card {
+        display: none;
+      }
+      @keyframes search-bar-marquee {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(100%);
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-full bg-slate-950 text-slate-100">
+    <main class="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-10 lg:px-0 min-w-0">
+      {% set nav_active = 'search' %}
+      {% include 'partials/nav.html' %}
+      <header class="space-y-3 text-center">
+        <p class="text-xs uppercase tracking-[0.4em] text-slate-500">Discover</p>
+        <h1 class="text-2xl font-semibold text-white sm:text-3xl">Artist Requests</h1>
+        <p class="text-sm text-slate-400 sm:text-base">Search Lidarr and jump into any library artist without guessing where to view downloads or missing releases.</p>
+      </header>
+      <section class="rounded-3xl border border-white/10 bg-slate-900/70 p-4 shadow-2xl sm:p-6">
+        <form
+          id="search-form"
+          hx-get="/search"
+          hx-target="#search-results-content"
+          hx-indicator="#search-bar-indicator"
+          hx-trigger="submit, keyup[key=='Enter'] from:#search-term, input changed delay:250ms from:#search-term"
+          hx-push-url="false"
+          hx-sync="this:replace"
+          hx-on="htmx:beforeRequest: (() => { const field = document.getElementById('search-term'); if (field) { field.setAttribute('aria-busy', 'true'); } const panel = document.getElementById('search-results'); if (panel) { panel.classList.add('is-searching'); } })(); htmx:afterSwap: (() => { const field = document.getElementById('search-term'); if (field) { field.removeAttribute('aria-busy'); } const panel = document.getElementById('search-results'); if (panel) { panel.classList.remove('is-searching'); } })();"
+          class="space-y-3"
+        >
+          <div class="flex flex-col gap-3 md:flex-row md:items-center">
+            <div class="flex-1 space-y-2">
+              <div class="relative">
+                <label for="search-term" class="sr-only">Search artists, albums, or songs</label>
+                <input
+                  type="search"
+                  name="term"
+                  id="search-term"
+                  value="{{ term }}"
+                  placeholder="Search artists, albums, or songs"
+                  autocomplete="off"
+                  spellcheck="false"
+                  inputmode="search"
+                  enterkeyhint="search"
+                  aria-controls="search-results-content"
+                  aria-describedby="search-help"
+                  autofocus
+                  data-search-control
+                  class="search-bar-input w-full rounded-full border border-white/20 bg-slate-950/70 px-5 py-3 pr-24 text-base text-white placeholder:text-slate-500 focus:border-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+                >
+                <button
+                  type="button"
+                  class="absolute inset-y-0 right-0 flex items-center justify-center rounded-r-full px-4 text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 transition hover:text-white"
+                  aria-label="Clear search"
+                  hx-get="/search"
+                  hx-target="#search-results-content"
+                  hx-indicator="#search-bar-indicator"
+                  hx-vals='{"term":""}'
+                  hx-push-url="false"
+                  hx-on="click: document.getElementById('search-term').value=''; document.getElementById('search-term').focus();"
+                  data-search-control
+                >
+                  Clear
+                </button>
+              </div>
+              <div
+                id="search-bar-indicator"
+                class="search-busy-indicator items-center gap-3 rounded-2xl border border-cyan-300/30 bg-slate-950/80 px-4 py-2 text-left text-xs text-cyan-100"
+                role="status"
+                aria-live="polite"
+              >
+                <span class="relative flex h-3 w-3">
+                  <span class="absolute inset-0 rounded-full bg-cyan-200 opacity-50 animate-ping"></span>
+                  <span class="relative inline-flex h-3 w-3 rounded-full bg-cyan-300"></span>
+                </span>
+                <div class="flex-1 space-y-1">
+                  <p class="text-[0.65rem] font-semibold uppercase tracking-[0.35em] text-cyan-100">Searching MusicBrainz…</p>
+                  <p class="text-[0.7rem] text-slate-300">Checking your Lidarr library for existing artists.</p>
+                  <div class="mt-1 h-0.5 w-full overflow-hidden rounded-full bg-slate-800/80">
+                    <div class="search-bar-progress h-full w-full"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button
+              type="submit"
+              data-search-control
+              class="rounded-full bg-gradient-to-r from-cyan-300 to-indigo-400 px-8 py-3 text-sm font-semibold uppercase tracking-[0.3em] text-slate-950"
+            >
+              Search
+            </button>
+          </div>
+          <p id="search-help" class="text-xs text-slate-500">
+            Tip: start typing to search instantly, press Enter to focus results, or use Shift+Tab to jump back to the field.
+          </p>
+        </form>
+        <div class="mt-6 space-y-6">
+          <section
+            id="search-results"
+            class="search-results-panel relative rounded-2xl border border-white/10 bg-slate-950/60 p-4 sm:p-5"
+            hx-on="htmx:send: this.setAttribute('aria-busy','true'); htmx:afterOnLoad: this.setAttribute('aria-busy','false');"
+            aria-busy="false"
+          >
+            <div class="space-y-2 text-sm text-slate-400">
+              <p class="text-xs uppercase tracking-[0.35em] text-slate-500">How to use</p>
+              <p>Add artists and request albums directly from the search results; use Preview to inspect details without losing your place.</p>
+            </div>
+            <div
+              class="search-progress-banner mt-4 hidden items-center gap-3 rounded-2xl border border-cyan-300/30 bg-cyan-400/5 px-4 py-3 text-sm text-cyan-100"
+              role="status"
+              aria-live="polite"
+            >
+              <span class="relative flex h-3 w-3">
+                <span class="absolute inset-0 rounded-full bg-cyan-200 opacity-60 animate-ping"></span>
+                <span class="relative inline-flex h-3 w-3 rounded-full bg-cyan-300"></span>
+              </span>
+              <p class="text-[0.85rem] text-cyan-100">MusicBrainz is responding slowly — still searching…</p>
+            </div>
+            <div id="search-results-content" class="mt-4 space-y-4">
+              {% include 'partials/search_results.html' %}
+            </div>
+          </section>
+          <section class="rounded-2xl border border-white/10 bg-slate-950/60 p-4 text-sm text-slate-400 sm:p-5">
+            Preview opens a floating panel on the right so you can keep scrolling results. Close it with the Close button or press Esc at any time.
+          </section>
+        </div>
+      </section>
+      <span
+        id="artist-loading"
+        class="sr-only"
+        hx-on="htmx:send: this.classList.remove('sr-only'); this.textContent='Loading artist…'; htmx:afterOnLoad: this.classList.add('sr-only');"
+      >
+        Loading artist…
+      </span>
+      {% include 'partials/preview_overlay.html' %}
+    </main>
+    <script>
+      (function () {
+        const searchInput = document.getElementById('search-term');
+        const resultsContainer = document.getElementById('search-results-content');
+        if (!searchInput || !resultsContainer) {
+          return;
+        }
+        const itemSelector = '[data-search-result-item]';
+        let lastFocusedResult = null;
+
+        function getItems() {
+          return Array.from(resultsContainer.querySelectorAll(itemSelector));
+        }
+
+        function updateTabIndexes(activeItem) {
+          const items = getItems();
+          items.forEach((item) => {
+            item.tabIndex = item === activeItem ? 0 : -1;
+          });
+        }
+
+        function focusItem(item) {
+          if (!item) return;
+          updateTabIndexes(item);
+          item.focus({ preventScroll: true });
+          item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          lastFocusedResult = item;
+        }
+
+        function focusFirstItem() {
+          const first = getItems()[0];
+          if (first) {
+            focusItem(first);
+          }
+        }
+
+        function moveFocus(delta) {
+          const items = getItems();
+          if (!items.length) return;
+          const current = document.activeElement && document.activeElement.closest(itemSelector);
+          const currentIndex = current ? items.indexOf(current) : -1;
+          let targetIndex = currentIndex + delta;
+          if (targetIndex < 0) targetIndex = 0;
+          if (targetIndex > items.length - 1) targetIndex = items.length - 1;
+          focusItem(items[targetIndex]);
+        }
+
+        function triggerPreview(item) {
+          if (!item) return;
+          const trigger = item.querySelector('[data-preview-trigger]');
+          if (trigger) {
+            window.setPreviewReturnFocus && window.setPreviewReturnFocus(item);
+            trigger.click();
+          }
+        }
+
+        function refreshResultFocusState() {
+          const items = getItems();
+          if (!items.length) return;
+          const candidate = lastFocusedResult && resultsContainer.contains(lastFocusedResult)
+            ? lastFocusedResult
+            : items[0];
+          updateTabIndexes(candidate);
+          lastFocusedResult = candidate;
+        }
+
+        resultsContainer.addEventListener('focusin', (event) => {
+          const result = event.target.closest(itemSelector);
+          if (result) {
+            updateTabIndexes(result);
+            lastFocusedResult = result;
+          }
+        });
+
+        resultsContainer.addEventListener('keydown', (event) => {
+          const targetResult = event.target.closest(itemSelector);
+          if (!targetResult) return;
+          const isCardFocused = document.activeElement === targetResult;
+          if (!isCardFocused) return;
+          switch (event.key) {
+            case 'ArrowDown':
+              event.preventDefault();
+              moveFocus(1);
+              break;
+            case 'ArrowUp':
+              event.preventDefault();
+              moveFocus(-1);
+              break;
+            case 'Enter':
+              event.preventDefault();
+              triggerPreview(targetResult);
+              break;
+            default:
+              break;
+          }
+        });
+
+        searchInput.addEventListener('keydown', (event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            focusFirstItem();
+          }
+        });
+
+        document.addEventListener('click', (event) => {
+          const trigger = event.target.closest('[data-preview-trigger]');
+          if (!trigger) return;
+          const result = trigger.closest(itemSelector);
+          if (result) {
+            window.setPreviewReturnFocus && window.setPreviewReturnFocus(result);
+            lastFocusedResult = result;
+          }
+        });
+
+        document.addEventListener('keydown', (event) => {
+          if (event.defaultPrevented) return;
+          const target = event.target;
+          const isTypingField = target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+          if (event.key === '/' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+            if (isTypingField && target !== searchInput) {
+              return;
+            }
+            event.preventDefault();
+            searchInput.focus();
+            searchInput.select();
+            return;
+          }
+          if (event.key === 'Escape') {
+            if (window.isPreviewOverlayOpen && window.isPreviewOverlayOpen()) {
+              event.preventDefault();
+              window.closePreviewOverlay && window.closePreviewOverlay();
+              return;
+            }
+            if (document.activeElement === searchInput && searchInput.value) {
+              event.preventDefault();
+              searchInput.value = '';
+              searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          }
+        });
+
+        document.addEventListener('htmx:afterSwap', (event) => {
+          if (event.target && event.target.id === 'search-results-content') {
+            refreshResultFocusState();
+          }
+        });
+
+        refreshResultFocusState();
+      })();
+    </script>
+  </body>
+</html>

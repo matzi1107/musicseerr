@@ -1,0 +1,173 @@
+<style>
+  body {
+    overflow-x: hidden;
+  }
+
+  body.preview-overlay-open {
+    position: fixed;
+    width: 100%;
+    overflow: hidden;
+  }
+</style>
+<div
+  id="preview-overlay"
+  class="fixed inset-0 z-40 hidden h-full w-full max-w-full px-0 py-0 sm:px-4 sm:py-6 md:top-8 md:bottom-8 md:left-auto md:right-6 md:w-[min(90vw,28rem)] lg:right-10 lg:w-[min(34rem,calc(100vw-5rem))]"
+  aria-hidden="true"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Preview details"
+>
+  <div
+    class="pointer-events-auto flex h-full w-full flex-col rounded-none border-0 bg-slate-950 text-slate-200 shadow-2xl md:rounded-3xl md:border md:border-white/10 md:bg-slate-950/95 md:backdrop-blur-xl"
+    data-preview-overlay-panel
+    tabindex="-1"
+  >
+    <div class="sticky top-0 z-10 flex items-center justify-between border-b border-white/5 bg-slate-950 px-4 py-3 text-xs uppercase tracking-[0.35em] text-slate-400 md:rounded-t-3xl md:bg-slate-950/80">
+      <p>Preview</p>
+      <button
+        type="button"
+        class="rounded-full border border-white/20 px-3 py-1 text-xs tracking-[0.3em] text-slate-200 hover:border-white/40"
+        onclick="window.closePreviewOverlay && window.closePreviewOverlay()"
+      >
+        Close
+      </button>
+    </div>
+    <div
+      id="preview-content"
+      class="flex-1 overflow-y-auto px-4 py-4 text-sm text-slate-200"
+      hx-on="htmx:afterSwap: window.showPreviewOverlay && window.showPreviewOverlay(); window.refreshPreviewFocusTrap && window.refreshPreviewFocusTrap();"
+    >
+      <div class="space-y-2" id="preview-placeholder">
+        <p class="text-sm text-slate-400">Preview target ready — pick any result and hit Preview to load details.</p>
+        <p class="text-xs uppercase tracking-[0.3em] text-cyan-300">HTMX injects overlay content here.</p>
+      </div>
+      <!-- HTMX replaces #preview-placeholder with live preview content -->
+    </div>
+  </div>
+</div>
+<span
+  id="artist-overlay-loading"
+  class="sr-only"
+  hx-on="htmx:send: this.classList.remove('sr-only'); this.textContent='Loading preview…'; htmx:afterOnLoad: this.classList.add('sr-only');"
+>
+  Loading preview…
+</span>
+<script>
+  (function () {
+    const overlay = document.getElementById('preview-overlay');
+    const overlayPanel = overlay ? overlay.querySelector('[data-preview-overlay-panel]') : null;
+    const previewContent = document.getElementById('preview-content');
+    const previewPlaceholderTemplate = previewContent ? previewContent.innerHTML : '';
+    const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    let previewReturnFocus = null;
+    let focusableElements = [];
+
+    function refreshPreviewFocusTrap() {
+      if (!overlay) return;
+      focusableElements = Array.from(overlay.querySelectorAll(focusableSelector)).filter(
+        (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true'
+      );
+      if (!focusableElements.length && overlayPanel) {
+        overlayPanel.tabIndex = 0;
+        focusableElements = [overlayPanel];
+      }
+    }
+
+    function focusFirstElement() {
+      refreshPreviewFocusTrap();
+      const target = focusableElements[0] || overlayPanel || overlay;
+      if (target && typeof target.focus === 'function') {
+        target.focus({ preventScroll: true });
+      }
+    }
+
+    function lockScroll() {
+      if (document.body.classList.contains('preview-overlay-open')) return;
+      const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+      document.body.dataset.previewScrollY = scrollY.toString();
+      document.body.style.top = `-${scrollY}px`;
+      document.body.classList.add('preview-overlay-open');
+    }
+
+    function unlockScroll() {
+      if (!document.body.classList.contains('preview-overlay-open')) return;
+      const storedValue = parseInt(document.body.dataset.previewScrollY || '0', 10);
+      const scrollY = Number.isNaN(storedValue) ? 0 : storedValue;
+      document.body.classList.remove('preview-overlay-open');
+      document.body.style.removeProperty('top');
+      delete document.body.dataset.previewScrollY;
+      window.scrollTo(0, scrollY);
+    }
+
+    function resetPreviewContent() {
+      if (!previewContent || !previewPlaceholderTemplate) return;
+      previewContent.innerHTML = previewPlaceholderTemplate;
+      previewContent.scrollTop = 0;
+    }
+
+    function showOverlay() {
+      if (!overlay) return;
+      if (!previewReturnFocus && document.activeElement && document.activeElement !== document.body) {
+        previewReturnFocus = document.activeElement;
+      }
+      lockScroll();
+      overlay.classList.remove('hidden');
+      overlay.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(focusFirstElement);
+    }
+
+    function closeOverlay() {
+      if (!overlay) return;
+      overlay.classList.add('hidden');
+      overlay.setAttribute('aria-hidden', 'true');
+      resetPreviewContent();
+      unlockScroll();
+      if (previewReturnFocus && document.contains(previewReturnFocus)) {
+        if (previewReturnFocus.tabIndex === -1) {
+          previewReturnFocus.tabIndex = 0;
+        }
+        previewReturnFocus.focus();
+      }
+      previewReturnFocus = null;
+    }
+
+    function setPreviewReturnFocus(element) {
+      if (!element) return;
+      previewReturnFocus = element;
+    }
+
+    function handleOverlayTab(event) {
+      if (!overlay || overlay.classList.contains('hidden')) return;
+      if (event.key !== 'Tab') return;
+      if (!focusableElements.length) {
+        refreshPreviewFocusTrap();
+      }
+      if (!focusableElements.length) return;
+      const currentIndex = focusableElements.indexOf(document.activeElement);
+      let nextIndex = currentIndex;
+      if (event.shiftKey) {
+        nextIndex = currentIndex <= 0 ? focusableElements.length - 1 : currentIndex - 1;
+      } else {
+        nextIndex = currentIndex === focusableElements.length - 1 ? 0 : currentIndex + 1;
+      }
+      event.preventDefault();
+      focusableElements[nextIndex].focus();
+    }
+
+    window.showPreviewOverlay = showOverlay;
+    window.closePreviewOverlay = closeOverlay;
+    window.refreshPreviewFocusTrap = refreshPreviewFocusTrap;
+    window.setPreviewReturnFocus = setPreviewReturnFocus;
+    window.isPreviewOverlayOpen = () => !!overlay && !overlay.classList.contains('hidden');
+
+    document.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented) return;
+      if (event.key === 'Escape' && window.isPreviewOverlayOpen && window.isPreviewOverlayOpen()) {
+        event.preventDefault();
+        closeOverlay();
+      }
+    });
+    overlay?.addEventListener('keydown', handleOverlayTab);
+  })();
+</script>

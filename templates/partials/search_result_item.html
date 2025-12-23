@@ -1,0 +1,130 @@
+{% set state_tokens = {
+  'added': {
+    'label': 'Fully Available',
+    'description': 'Artist already in your Lidarr library.',
+    'chip': 'border-emerald-400/40 bg-emerald-500/10',
+    'text': 'text-emerald-100',
+    'dot': 'bg-emerald-300'
+  },
+  'partial': {
+    'label': 'Partially Available',
+    'description': 'Artist exists but missing albums remain.',
+    'chip': 'border-amber-400/30 bg-amber-500/10',
+    'text': 'text-amber-100',
+    'dot': 'bg-amber-300'
+  },
+  'not-added': {
+    'label': 'Not in Library',
+    'description': 'Artist has not been added to Lidarr.',
+    'chip': 'border-rose-400/30 bg-rose-500/10',
+    'text': 'text-rose-100',
+    'dot': 'bg-rose-300'
+  },
+  'unknown': {
+    'label': 'Status Unknown',
+    'description': 'Library status could not be confirmed.',
+    'chip': 'border-slate-500/40 bg-slate-800/40',
+    'text': 'text-slate-200',
+    'dot': 'bg-slate-400'
+  }
+} %}
+{% set type_tokens = {
+  'artist': {
+    'label': 'Artist',
+    'chip': 'border-white/30 bg-white/10 text-white/80'
+  },
+  'album': {
+    'label': 'Album',
+    'chip': 'border-white/30 bg-white/10 text-white/80'
+  },
+  'song': {
+    'label': 'Song',
+    'chip': 'border-white/30 bg-white/10 text-white/80'
+  }
+} %}
+{% set state_key = result.state.value if result.state else 'unknown' %}
+{% set state_token = state_tokens.get(state_key, state_tokens['unknown']) %}
+{% set type_token = type_tokens.get(result.type, type_tokens['song']) %}
+{% set state_suffix = state_token.label %}
+{% if result.type == 'artist' %}
+  {% set action_label = 'Add artist' %}
+{% elif result.type == 'song' %}
+  {% set action_label = 'Request parent album' %}
+{% else %}
+  {% set action_label = 'Request album' %}
+{% endif %}
+<li
+  class="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-200 shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+  tabindex="-1"
+  data-search-result-item
+>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="space-y-2 min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+        <span class="inline-flex items-center justify-center rounded-full border px-3 py-1 text-[0.65rem] uppercase tracking-[0.3em] {{ type_token.chip }}">
+          {{ type_token.label }}
+        </span>
+        <span class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[0.65rem] uppercase tracking-[0.3em] {{ state_token.chip }} {{ state_token.text }}">
+          <span class="h-2 w-2 rounded-full {{ state_token.dot }}" aria-hidden="true"></span>
+          {{ state_token.label }}
+        </span>
+        <span class="text-[0.75rem] text-slate-400">{{ state_token.description }}</span>
+      </div>
+      <p class="text-base font-semibold text-white break-words">{{ result.title }}</p>
+      {% if result.artist %}
+        <p class="text-xs uppercase tracking-[0.35em] text-slate-500">{{ result.artist }}</p>
+      {% endif %}
+      {% if result.secondary_info %}
+        <p class="text-xs text-slate-400">{{ result.secondary_info }}</p>
+      {% endif %}
+      <div class="flex flex-wrap gap-2 text-[0.65rem] uppercase tracking-[0.3em] text-slate-500">
+        <button
+          type="button"
+          class="rounded-full border border-white/15 px-3 py-1 text-white/70 hover:border-white/40 hover:text-white focus-visible:border-cyan-300/70 focus-visible:text-white"
+          hx-get="/search/select/{{ result.type }}/{{ result.mbid }}"
+          hx-target="#preview-content"
+          hx-indicator="#artist-overlay-loading"
+          hx-swap="innerHTML"
+          hx-push-url="false"
+          hx-trigger="click"
+          hx-on="htmx:beforeRequest: window.setPreviewReturnFocus && window.setPreviewReturnFocus(this.closest('[data-search-result-item]') || this); window.showPreviewOverlay && window.showPreviewOverlay();"
+          data-preview-trigger
+        >
+          Preview
+        </button>
+      </div>
+    </div>
+    <div class="flex w-full flex-col items-end gap-2 sm:w-auto">
+      <form class="flex flex-col items-end gap-2">
+        <input type="hidden" name="title" value="{{ result.title or '' }}">
+        <input type="hidden" name="artist" value="{{ result.artist or '' }}">
+        <input type="hidden" name="secondary_info" value="{{ result.secondary_info or '' }}">
+        <input type="hidden" name="score" value="{{ result.score or '' }}">
+        <input type="hidden" name="artist_mbid" value="{{ result.artist_mbid or '' }}">
+        <input type="hidden" name="state" value="{{ state_key }}">
+        <button
+          type="button"
+          hx-post="/search/request/{{ result.type }}/{{ result.mbid }}"
+          hx-trigger="click"
+          hx-target="closest li"
+          hx-swap="outerHTML"
+          hx-push-url="false"
+          hx-include="closest form"
+          hx-sync="closest li:drop"
+          class="rounded-full bg-gradient-to-r from-cyan-300 to-indigo-400 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-950"
+        >
+          {{ action_label }} · {{ state_suffix }}
+        </button>
+      </form>
+      <p class="text-[0.65rem] uppercase tracking-[0.3em] text-slate-500">Preview opens details · Request sends to Lidarr</p>
+    </div>
+  </div>
+  {% if status_message %}
+    <p class="mt-3 text-xs text-emerald-200">{{ status_message }}</p>
+  {% elif error_message %}
+    <p class="mt-3 text-xs text-rose-200">{{ error_message }}</p>
+  {% endif %}
+  {% if result.score %}
+    <div class="mt-3 text-xs text-slate-500">Relevance score: {{ result.score }}</div>
+  {% endif %}
+</li>

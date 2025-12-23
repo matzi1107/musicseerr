@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8">
+    <title>Musicseer - Albums Overview</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="https://cdn.tailwindcss.com/3.4.14"></script>
+  </head>
+  <body class="min-h-full bg-slate-950 text-slate-100">
+    <main class="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-6 px-4 py-10 lg:px-0">
+      {% set nav_active = 'discover' %}
+      {% include 'partials/nav.html' %}
+      <header class="space-y-2 text-center">
+        <p class="text-xs uppercase tracking-[0.4em] text-slate-500">Library</p>
+        <h1 class="text-3xl font-semibold text-white">Albums Overview</h1>
+        <p class="text-sm text-slate-400">Everything Lidarr knows about, grouped by artist with quick status clarity for what is available, downloading, or still missing.</p>
+      </header>
+      {% set status_labels = {'available': 'In library', 'missing': 'Missing', 'requested': 'Requested / downloading'} %}
+      {% set status_classes = {
+        'available': 'border border-emerald-300/60 bg-emerald-500/10 text-emerald-100',
+        'missing': 'border border-amber-300/60 bg-amber-500/10 text-amber-100',
+        'requested': 'border border-sky-300/60 bg-sky-500/10 text-sky-100'
+      } %}
+      <div class="flex flex-wrap items-center justify-center gap-3 text-[0.65rem] text-slate-400">
+        <span class="inline-flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-500/10 px-4 py-1 uppercase tracking-[0.35em] text-emerald-100">In library</span>
+        <span class="inline-flex items-center gap-2 rounded-full border border-sky-300/60 bg-sky-500/10 px-4 py-1 uppercase tracking-[0.35em] text-sky-100">Requested / downloading</span>
+        <span class="inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-amber-500/10 px-4 py-1 uppercase tracking-[0.35em] text-amber-100">Missing</span>
+      </div>
+      {% if error %}
+        <div class="rounded-3xl border border-amber-400/40 bg-amber-500/10 p-6 text-center text-sm text-amber-100" role="status">
+          <p class="text-xs uppercase tracking-[0.35em]">Something went wrong</p>
+          <p class="text-base text-amber-50">{{ error }}</p>
+        </div>
+      {% elif groups %}
+        <div class="space-y-4">
+          {% for group in groups %}
+            <section class="rounded-3xl border border-white/10 bg-slate-900/70 p-6 shadow-2xl">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm uppercase tracking-[0.35em] text-slate-500">Artist</p>
+                  <h2 class="text-xl font-semibold text-white">{{ group.artist_name or 'Unknown artist' }}</h2>
+                </div>
+                <span class="text-xs uppercase tracking-[0.35em] text-slate-500">{{ group.albums|length }} album{% if group.albums|length != 1 %}s{% endif %}</span>
+              </div>
+              <ul class="mt-4 space-y-3">
+                {% for album in group.albums %}
+                  {% set status = album.status.value if album.status else 'missing' %}
+                  <li class="grid gap-3 rounded-2xl border border-white/5 bg-white/5 p-4 text-sm text-slate-200 shadow-lg md:grid-cols-[minmax(0,2fr)_140px_140px]">
+                    <div>
+                      <p class="text-base font-semibold text-white">{{ album.title or 'Untitled album' }}</p>
+                      <p class="text-xs text-slate-400">{{ album.artist_name or group.artist_name }}</p>
+                    </div>
+                    <div class="text-xs uppercase tracking-[0.35em] text-slate-500 md:text-right">{{ album.year or 'Unknown year' }}</div>
+                    <span class="inline-flex items-center justify-center rounded-full px-4 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.35em] {{ status_classes.get(status, 'border border-white/20 bg-white/10 text-white/80') }}">
+                      {{ status_labels.get(status, status|title) }}
+                    </span>
+                  </li>
+                {% endfor %}
+              </ul>
+            </section>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="rounded-3xl border border-white/10 bg-slate-900/70 p-6 text-center text-sm text-slate-300">
+          <p class="text-xs uppercase tracking-[0.35em] text-slate-500">Nothing to show yet</p>
+          <p class="text-base text-slate-200">{{ empty_state }}</p>
+        </div>
+      {% endif %}
+    </main>
+  </body>
+</html>

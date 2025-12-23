@@ -1,0 +1,163 @@
+{% set status_tokens = {
+  'available': {
+    'card': 'border-emerald-400/30 bg-emerald-500/5 shadow-[0_0_25px_rgba(16,185,129,0.12)]',
+    'chip': 'border border-emerald-300/60 bg-emerald-500/10 text-emerald-100'
+  },
+  'requested': {
+    'card': 'border-sky-400/30 bg-sky-500/5 shadow-[0_0_25px_rgba(56,189,248,0.12)]',
+    'chip': 'border border-sky-300/60 bg-sky-500/10 text-sky-100'
+  },
+  'missing': {
+    'card': 'border-slate-500/30 bg-slate-800/40',
+    'chip': 'border border-slate-400/50 bg-slate-700/40 text-slate-100'
+  }
+} %}
+{% if error %}
+  <div class="rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-100" role="status">
+    {{ error }}
+  </div>
+{% elif artist %}
+  {% set counts = namespace(total=0, available=0, requested=0, missing=0) %}
+  {% if album_groups %}
+    {% for group in album_groups %}
+      {% set counts.total = counts.total + (group.albums|length) %}
+      {% for album in group.albums %}
+        {% set status_key = album.status.value if album.status else 'missing' %}
+        {% if status_key not in status_tokens %}
+          {% set status_key = 'missing' %}
+        {% endif %}
+        {% if status_key == 'available' %}
+          {% set counts.available = counts.available + 1 %}
+        {% elif status_key == 'requested' %}
+          {% set counts.requested = counts.requested + 1 %}
+        {% else %}
+          {% set counts.missing = counts.missing + 1 %}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+  {% endif %}
+  {% set monitor_state = 'on' if artist.monitored is true else ('off' if artist.monitored is false else 'unknown') %}
+  {% set monitor_classes = {
+    'on': 'border-emerald-400/40 bg-emerald-500/10 text-emerald-100',
+    'off': 'border-slate-500/40 bg-slate-700/40 text-slate-200',
+    'unknown': 'border-slate-500/30 bg-slate-800/40 text-slate-200'
+  } %}
+  {% set monitor_labels = {
+    'on': 'Monitoring on',
+    'off': 'Not monitored',
+    'unknown': 'Monitoring unknown'
+  } %}
+  <article class="space-y-6">
+    <header class="rounded-3xl border border-white/10 bg-slate-900/70 p-6 shadow-2xl">
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div class="space-y-3">
+          <p class="text-xs uppercase tracking-[0.45em] text-slate-500">Artist overview</p>
+          <div>
+            <h2 class="text-3xl font-semibold text-white">{{ artist.artist_name or 'Unknown artist' }}</h2>
+            {% if artist.disambiguation %}
+              <p class="text-sm uppercase tracking-[0.3em] text-slate-400">{{ artist.disambiguation }}</p>
+            {% endif %}
+          </div>
+          {% if artist.overview %}
+            <p class="max-w-2xl text-sm leading-relaxed text-slate-200">{{ artist.overview }}</p>
+          {% endif %}
+          {% if artist.genres %}
+            <div class="flex flex-wrap gap-2">
+              {% for genre in artist.genres %}
+                <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs uppercase tracking-wide text-slate-200">{{ genre }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+        <div class="w-full max-w-xs space-y-4">
+          <span class="inline-flex items-center justify-center rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide {{ monitor_classes[monitor_state] }}">
+            {{ monitor_labels[monitor_state] }}
+          </span>
+          <section class="rounded-3xl border border-white/10 bg-slate-950/70 p-4 shadow-inner">
+            <div class="space-y-1">
+              <p class="text-[0.7rem] uppercase tracking-[0.35em] text-slate-400">Total albums</p>
+              <p class="text-3xl font-semibold text-white">{{ counts.total }}</p>
+            </div>
+            <div class="mt-4 grid grid-cols-3 gap-2 text-center text-sm w-full min-w-0 overflow-hidden box-border">
+              <div class="flex min-w-0 flex-col rounded-2xl border border-emerald-500/25 bg-emerald-500/5 px-2 py-3 box-border">
+                <p class="text-xl font-semibold text-emerald-100">{{ counts.available }}</p>
+                <p class="text-[0.6rem] uppercase tracking-[0.25em] text-emerald-200 whitespace-nowrap truncate">Available</p>
+              </div>
+              <div class="flex min-w-0 flex-col rounded-2xl border border-sky-500/25 bg-sky-500/5 px-2 py-3 box-border">
+                <p class="text-xl font-semibold text-sky-100">{{ counts.requested }}</p>
+                <p class="text-[0.6rem] uppercase tracking-[0.25em] text-sky-200 whitespace-nowrap truncate">Requested</p>
+              </div>
+              <div class="flex min-w-0 flex-col rounded-2xl border border-amber-500/25 bg-amber-500/5 px-2 py-3 box-border">
+                <p class="text-xl font-semibold text-amber-100">{{ counts.missing }}</p>
+                <p class="text-[0.6rem] uppercase tracking-[0.25em] text-amber-200 whitespace-nowrap truncate">Missing</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </header>
+    <section class="space-y-4">
+      <div class="flex flex-col gap-1 text-xs text-slate-400 md:flex-row md:items-center md:justify-between">
+        <h3 class="text-xs font-semibold uppercase tracking-[0.45em] text-slate-500">Albums by year</h3>
+        <p>Missing releases: {{ counts.missing }} — request them directly from the cards below.</p>
+      </div>
+      {% if album_groups %}
+        <div class="space-y-5">
+          {% for group in album_groups %}
+            <div class="space-y-3">
+              <div class="flex items-center justify-between text-xs uppercase tracking-[0.35em] text-slate-400">
+                <span class="rounded-full border border-white/10 px-3 py-1 text-white/80">{{ group.label }}</span>
+                <span class="text-slate-500">{{ group.albums|length }} release{% if group.albums|length != 1 %}s{% endif %}</span>
+              </div>
+              <div class="space-y-3">
+                {% for album in group.albums %}
+                  {% set status_key = album.status.value if album.status else 'missing' %}
+                  {% if status_key not in status_tokens %}
+                    {% set status_key = 'missing' %}
+                  {% endif %}
+                  {% set tokens = status_tokens[status_key] %}
+                  <article class="flex flex-col gap-3 rounded-2xl border p-4 text-sm text-slate-200 shadow-lg md:flex-row md:items-center md:justify-between {{ tokens.card }}">
+                    <div>
+                      <p class="text-base font-semibold text-white">{{ album.title or 'Untitled album' }}</p>
+                      <p class="text-xs uppercase tracking-[0.35em] text-slate-400">{{ album.year or 'Unknown year' }}</p>
+                    </div>
+                    <div class="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+                      <span class="inline-flex items-center justify-center rounded-full px-3 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.3em] {{ tokens.chip }}">
+                        {{ status_key|title }}
+                      </span>
+                      {% if artist and status_key == 'missing' %}
+                        <form
+                          method="post"
+                          action="/albums/{{ album.id }}/request"
+                          hx-post="/albums/{{ album.id }}/request"
+                          hx-target="#preview-content"
+                          hx-indicator="#artist-loading"
+                          hx-swap="innerHTML"
+                          hx-push-url="false"
+                          class="md:ml-2"
+                        >
+                          <input type="hidden" name="artist_id" value="{{ artist.id }}">
+                          <button type="submit" class="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-white transition hover:border-white/40 hover:bg-white/20">
+                            Request album
+                          </button>
+                        </form>
+                      {% elif status_key == 'requested' %}
+                        <p class="text-xs uppercase tracking-[0.35em] text-sky-200">Waiting on Lidarr</p>
+                      {% elif status_key == 'available' %}
+                        <p class="text-xs uppercase tracking-[0.35em] text-emerald-200">Ready in library</p>
+                      {% endif %}
+                    </div>
+                  </article>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">{{ empty_state }}</div>
+      {% endif %}
+    </section>
+  </article>
+{% else %}
+  <div class="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">{{ empty_state }}</div>
+{% endif %}

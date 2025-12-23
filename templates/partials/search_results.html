@@ -1,0 +1,46 @@
+{% if error %}
+  <div class="search-error-card rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100" role="status">
+    <p class="text-xs uppercase tracking-[0.35em]">Something went wrong</p>
+    <p class="text-base">{{ error }}</p>
+  </div>
+{% else %}
+  {% if notices %}
+    <div class="rounded-2xl border border-amber-400/30 bg-amber-500/5 p-4 text-sm text-amber-100" role="status">
+      <p class="text-xs uppercase tracking-[0.35em] text-amber-200">Heads-up</p>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-amber-100/90">
+        {% for message in notices %}
+          <li>{{ message }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  {% if results %}
+    <section>
+      <header class="mb-3 flex items-center justify-between text-xs uppercase tracking-[0.35em] text-slate-500">
+        <span class="text-sm tracking-[0.3em] text-slate-400">Top matches</span>
+        <span class="text-[0.65rem] text-slate-500">{{ results|length }} result{% if results|length != 1 %}s{% endif %}</span>
+      </header>
+      <ul class="space-y-3">
+        {% for result in results %}
+          {% include 'partials/search_result_item.html' %}
+        {% endfor %}
+      </ul>
+    </section>
+  {% else %}
+    {% set has_notices = notices and notices|length > 0 %}
+    <div class="search-empty-card rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">
+      {% if term %}
+        {% if has_notices %}
+          <p class="text-xs uppercase tracking-[0.35em] text-slate-500">Still working</p>
+          <p class="text-base text-slate-200">MusicBrainz is slow right now — keeping searches warm and will show results once they arrive.</p>
+        {% else %}
+          <p class="text-xs uppercase tracking-[0.35em] text-slate-500">No matches</p>
+          <p class="text-base text-slate-200">We couldn't find anything for “{{ term }}”. Try a different spelling or title.</p>
+        {% endif %}
+      {% else %}
+        <p class="text-xs uppercase tracking-[0.35em] text-slate-500">Nothing to show yet</p>
+        <p class="text-base text-slate-200">{{ empty_state or 'Enter an artist, album, or song to get started.' }}</p>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endif %}

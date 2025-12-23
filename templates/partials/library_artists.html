@@ -1,0 +1,46 @@
+{% if error %}
+  <div class="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100" role="status">
+    <p class="text-xs uppercase tracking-[0.35em]">Something went wrong</p>
+    <p class="text-base">{{ error }}</p>
+  </div>
+{% elif artists %}
+  <ul class="flex flex-col gap-3">
+    {% for artist in artists %}
+      <li>
+        <a
+          class="flex min-w-0 flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 transition hover:border-cyan-300/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 {% if artist.id is none %}pointer-events-none opacity-60{% endif %}"
+          {% if artist.id is not none %}
+            href="/artists/{{ artist.id }}"
+            hx-get="/artists/{{ artist.id }}"
+            hx-target="#preview-content"
+            hx-indicator="#artist-overlay-loading"
+            hx-swap="innerHTML"
+            hx-push-url="false"
+            hx-trigger="click"
+            hx-on="htmx:beforeRequest: window.setPreviewReturnFocus && window.setPreviewReturnFocus(this); window.showPreviewOverlay && window.showPreviewOverlay();"
+          {% else %}
+            role="group"
+            aria-disabled="true"
+            tabindex="-1"
+          {% endif %}
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <span class="text-base font-semibold text-white break-words">{{ artist.name or 'Unknown artist' }}</span>
+            <span class="inline-flex rounded-full px-3 py-1 text-[0.65rem] uppercase tracking-[0.35em] {{ 'border border-emerald-300/50 bg-emerald-500/10 text-emerald-100' if artist.monitored else 'border border-amber-300/40 bg-amber-500/10 text-amber-100' }}">
+              {{ 'Monitored' if artist.monitored else 'Not monitored' }}
+            </span>
+          </div>
+          <div class="flex items-center justify-between text-sm text-slate-300">
+            <span class="text-xs uppercase tracking-[0.35em] text-slate-500">Album count</span>
+            <span class="text-base font-semibold text-white">{{ artist.album_count }}</span>
+          </div>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">
+    <p class="text-xs uppercase tracking-[0.35em] text-slate-500">Library empty</p>
+    <p class="text-base text-slate-200">{{ empty_state }}</p>
+  </div>
+{% endif %}

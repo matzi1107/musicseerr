@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8">
+    <title>Musicseer - Artists Library</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+    <script src="https://cdn.tailwindcss.com/3.4.14"></script>
+  </head>
+  <body class="min-h-full bg-slate-950 text-slate-100">
+    <main class="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-6 px-4 py-10 lg:px-0 min-w-0">
+      {% set nav_active = 'library' %}
+      {% include 'partials/nav.html' %}
+      <header class="space-y-2 text-center">
+        <p class="text-xs uppercase tracking-[0.4em] text-slate-500">Library</p>
+        <h1 class="text-2xl font-semibold text-white sm:text-3xl">Artists</h1>
+        <p class="text-sm text-slate-400 sm:text-base">Everything Lidarr is watching, with quick access to each artist panel and request actions.</p>
+      </header>
+      <div class="space-y-6">
+        <section class="rounded-3xl border border-white/10 bg-slate-900/70 p-4 shadow-2xl sm:p-6">
+          <div class="space-y-1">
+            <p class="text-xs uppercase tracking-[0.35em] text-slate-500">All artists</p>
+            <p class="text-sm text-slate-400">Tap any row to preview their catalog.</p>
+          </div>
+          <div id="artist-library" hx-target="this" hx-swap="outerHTML" class="mt-4">
+            {% include 'partials/library_artists.html' %}
+          </div>
+        </section>
+        <section class="rounded-2xl border border-white/10 bg-slate-950/60 p-4 text-sm text-slate-400 sm:p-5">
+          Preview opens the same floating panel used on search so you keep your place in the list. Close it with the Close button or press Esc.
+        </section>
+      </div>
+      <span
+        id="artist-loading"
+        class="sr-only"
+        hx-on="htmx:send: this.classList.remove('sr-only'); this.textContent='Loading artist…'; htmx:afterOnLoad: this.classList.add('sr-only');"
+      >
+        Loading artist…
+      </span>
+      {% include 'partials/preview_overlay.html' %}
+    </main>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8">
+    <title>Musicseer - Downloads & Activity</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+    <script src="https://cdn.tailwindcss.com/3.4.14"></script>
+  </head>
+  <body class="min-h-full bg-slate-950 text-slate-100">
+    <main class="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-6 px-4 py-10 lg:px-0">
+      {% set nav_active = 'activity' %}
+      {% include 'partials/nav.html' %}
+      <header class="space-y-2 text-center">
+        <p class="text-xs uppercase tracking-[0.4em] text-slate-500">Activity</p>
+        <h1 class="text-3xl font-semibold text-white">Downloads</h1>
+        <p class="text-sm text-slate-400">Live queue plus the most recent Lidarr events, so you always know what is downloading and what just finished.</p>
+      </header>
+      <section class="rounded-3xl border border-white/10 bg-slate-900/70 p-6 shadow-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+          <p class="uppercase tracking-[0.4em] text-slate-500">Live feed</p>
+          <span class="inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-4 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-cyan-100">
+            <span class="h-2 w-2 animate-ping rounded-full bg-cyan-300"></span>
+            Auto-refresh
+          </span>
+        </div>
+        <div
+          id="downloads-panel"
+          hx-get="/downloads"
+          hx-trigger="load, every 7s"
+          hx-target="this"
+          hx-swap="outerHTML settle:200ms"
+          class="mt-4 min-h-[20rem]"
+        >
+          {% include 'partials/downloads_activity.html' %}
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

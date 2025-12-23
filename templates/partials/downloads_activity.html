@@ -1,0 +1,105 @@
+{% if error %}
+  <div class="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100" role="status">
+    <p class="text-xs uppercase tracking-[0.35em]">Something went wrong</p>
+    <p class="text-base">{{ error }}</p>
+  </div>
+{% else %}
+  {% set completed = history_downloads|selectattr('status', 'equalto', 'completed')|list %}
+  {% set failed = history_downloads|selectattr('status', 'equalto', 'failed')|list %}
+  <div class="space-y-8">
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs uppercase tracking-[0.4em] text-slate-500">Currently Downloading</h2>
+        <span class="text-[0.65rem] uppercase tracking-[0.35em] text-slate-500">{{ queue_downloads|length }} active</span>
+      </div>
+      {% if queue_downloads %}
+        <ul class="space-y-3">
+          {% for download in queue_downloads %}
+            <li class="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-200 shadow-[0_20px_45px_rgba(15,23,42,0.5)]">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="text-base font-semibold text-white">{{ download.title }}</p>
+                  <p class="text-xs uppercase tracking-[0.35em] text-slate-500">{{ download.artist or 'Unknown artist' }}</p>
+                  {% if download.album %}
+                    <p class="text-[0.7rem] text-slate-400">{{ download.album }}</p>
+                  {% endif %}
+                </div>
+                <span class="inline-flex items-center gap-2 rounded-full border border-sky-300/60 bg-sky-500/10 px-4 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.35em] text-sky-100">
+                  <span class="h-2 w-2 animate-ping rounded-full bg-sky-300"></span>
+                  {{ download.status|title }}
+                </span>
+              </div>
+              <div class="mt-4 space-y-1">
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                  <span>{{ download.progress or 0 }}%</span>
+                  {% if download.time %}
+                    <span>{{ download.time }}</span>
+                  {% endif %}
+                </div>
+                <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-500 to-indigo-500 transition-[width] duration-500" style="width: {{ download.progress or 5 }}%"></div>
+                </div>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">{{ queue_empty_state }}</div>
+      {% endif %}
+    </section>
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs uppercase tracking-[0.4em] text-slate-500">Recently Completed</h2>
+        <span class="text-[0.65rem] uppercase tracking-[0.35em] text-slate-500">{{ completed|length }} imported</span>
+      </div>
+      {% if completed %}
+        <ul class="space-y-3">
+          {% for download in completed %}
+            <li class="rounded-2xl border border-emerald-300/30 bg-emerald-500/5 p-4 text-sm text-emerald-50 shadow-lg">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="text-base font-semibold text-white">{{ download.title }}</p>
+                  <p class="text-xs uppercase tracking-[0.35em] text-emerald-200">{{ download.artist or 'Unknown artist' }}</p>
+                  {% if download.album %}
+                    <p class="text-[0.7rem] text-emerald-100/80">{{ download.album }}</p>
+                  {% endif %}
+                </div>
+                <span class="rounded-full border border-emerald-300/70 bg-emerald-400/20 px-4 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.35em] text-emerald-50">Completed</span>
+              </div>
+              <div class="mt-3 text-xs text-emerald-100/80">{{ download.time or 'Just now' }}</div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">{{ history_empty_state }}</div>
+      {% endif %}
+    </section>
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs uppercase tracking-[0.4em] text-slate-500">Failed</h2>
+        <span class="text-[0.65rem] uppercase tracking-[0.35em] text-slate-500">{{ failed|length }} issue{% if failed|length != 1 %}s{% endif %}</span>
+      </div>
+      {% if failed %}
+        <ul class="space-y-3">
+          {% for download in failed %}
+            <li class="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-50 shadow-lg">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="text-base font-semibold text-white">{{ download.title }}</p>
+                  <p class="text-xs uppercase tracking-[0.35em] text-amber-200">{{ download.artist or 'Unknown artist' }}</p>
+                  {% if download.album %}
+                    <p class="text-[0.7rem] text-amber-100/80">{{ download.album }}</p>
+                  {% endif %}
+                </div>
+                <span class="rounded-full border border-amber-300/70 bg-amber-400/20 px-4 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.35em] text-amber-50">Failed</span>
+              </div>
+              <div class="mt-3 text-xs text-amber-100/80">{{ download.time or 'Just now' }}</div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-300">{{ failed_empty_state }}</div>
+      {% endif %}
+    </section>
+  </div>
+{% endif %}
